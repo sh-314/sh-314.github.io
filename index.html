@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>@yourname — dev log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Noto+Sans+KR:wght@300;400;500&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #111118;
+  --surface2: #18181f;
+  --border: #23232d;
+  --text: #e8e8f0;
+  --muted: #555566;
+  --accent: #7c6fff;
+  --accent2: #ff6b6b;
+  --green: #4fffb0;
+  --syne: 'Syne', sans-serif;
+  --sans: 'Noto Sans KR', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-weight: 300;
+  line-height: 1.75;
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* ── CURSOR ── */
+.cursor {
+  position: fixed;
+  width: 8px; height: 8px;
+  background: var(--accent);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9999;
+  transition: transform .15s ease;
+  transform: translate(-50%, -50%);
+}
+.cursor-ring {
+  position: fixed;
+  width: 32px; height: 32px;
+  border: 1px solid rgba(124,111,255,.4);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9998;
+  transition: transform .35s ease, width .2s, height .2s, border-color .2s;
+  transform: translate(-50%, -50%);
+}
+body:has(a:hover) .cursor-ring,
+body:has(button:hover) .cursor-ring {
+  width: 48px; height: 48px;
+  border-color: rgba(124,111,255,.8);
+}
+
+/* ── NOISE OVERLAY ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9997;
+  opacity: .5;
+}
+
+/* ── LAYOUT ── */
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 clamp(1.5rem, 5vw, 4rem);
+}
+
+/* ── NAV ── */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  padding: 1.4rem clamp(1.5rem, 5vw, 4rem);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid transparent;
+  transition: border-color .3s, background .3s;
+}
+nav.scrolled {
+  border-color: var(--border);
+  background: rgba(10,10,15,.8);
+}
+.nav-logo {
+  font-family: var(--mono);
+  font-size: .85rem;
+  color: var(--text);
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.nav-logo .dot { color: var(--accent); }
+.nav-links { display: flex; gap: 2rem; list-style: none; }
+.nav-links a {
+  font-family: var(--mono);
+  font-size: .72rem;
+  letter-spacing: .08em;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color .2s;
+}
+.nav-links a:hover { color: var(--text); }
+
+/* ── HERO ── */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+}
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 50% at 70% 50%, rgba(124,111,255,.08) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 40% at 20% 80%, rgba(79,255,176,.05) 0%, transparent 60%);
+  pointer-events: none;
+}
+.hero-grid-lines {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 60px 60px;
+  opacity: .3;
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 30%, transparent 100%);
+}
+.hero-content {
+  position: relative;
+  z-index: 1;
+  padding: 8rem 0 6rem;
+}
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  font-family: var(--mono);
+  font-size: .7rem;
+  letter-spacing: .1em;
+  color: var(--green);
+  border: 1px solid rgba(79,255,176,.2);
+  background: rgba(79,255,176,.05);
+  padding: .4rem .9rem;
+  border-radius: 100px;
+  margin-bottom: 2rem;
+  animation: fadeUp .6s ease both;
+}
+.hero-badge::before {
+  content: '';
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .4; }
+}
+.hero-name {
+  font-family: var(--syne);
+  font-size: clamp(3rem, 8vw, 6.5rem);
+  font-weight: 800;
+  line-height: .95;
+  letter-spacing: -.03em;
+  margin-bottom: 1.5rem;
+  animation: fadeUp .6s .1s ease both;
+}
+.hero-name .line2 {
+  display: block;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(255,255,255,.2);
+}
+.hero-name .accent { color: var(--accent); }
+.hero-desc {
+  font-size: 1rem;
+  color: var(--muted);
+  max-width: 42ch;
+  line-height: 1.8;
+  margin-bottom: 2.5rem;
+  animation: fadeUp .6s .2s ease both;
+}
+.hero-desc strong { color: var(--text); font-weight: 400; }
+.hero-cta {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  animation: fadeUp .6s .3s ease both;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  font-family: var(--mono);
+  font-size: .75rem;
+  letter-spacing: .06em;
+  padding: .75rem 1.5rem;
+  border-radius: 6px;
+  text-decoration: none;
+  transition: all .2s;
+  cursor: none;
+}
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+  border: 1px solid var(--accent);
+}
+.btn-primary:hover { background: transparent; color: var(--accent); }
+.btn-ghost {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.btn-ghost:hover { border-color: var(--text); color: var(--text); }
+
+/* ── STATS BAR ── */
+.stats-bar {
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 1.5rem 0;
+  display: flex;
+  gap: 0;
+  animation: fadeUp .6s .4s ease both;
+}
+.stat {
+  flex: 1;
+  text-align: center;
+  padding: 0 1rem;
+  border-right: 1px solid var(--border);
+}
+.stat:last-child { border-right: none; }
+.stat-num {
+  font-family: var(--syne);
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--text);
+  display: block;
+  line-height: 1;
+  margin-bottom: .3rem;
+}
+.stat-num .unit { color: var(--accent); font-size: 1.1rem; }
+.stat-label {
+  font-family: var(--mono);
+  font-size: .62rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── SECTION ── */
+.section { padding: 6rem 0; }
+.section-label {
+  font-family: var(--mono);
+  font-size: .68rem;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: .6rem;
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+}
+.section-label::before {
+  content: '';
+  display: inline-block;
+  width: 20px; height: 1px;
+  background: var(--accent);
+}
+.section-title {
+  font-family: var(--syne);
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -.02em;
+  margin-bottom: 3rem;
+}
+
+/* ── WORK GRID ── */
+.work-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.work-card {
+  background: var(--surface);
+  padding: 2rem;
+  transition: background .2s;
+  position: relative;
+  overflow: hidden;
+  cursor: none;
+}
+.work-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .3s;
+}
+.work-card:hover { background: var(--surface2); }
+.work-card:hover::before { transform: scaleX(1); }
+.work-card.featured {
+  grid-column: span 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  align-items: center;
+}
+.work-preview {
+  aspect-ratio: 16/9;
+  background: var(--surface2);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+.work-preview-code {
+  font-family: var(--mono);
+  font-size: .65rem;
+  color: var(--muted);
+  padding: 1.5rem;
+  line-height: 1.7;
+  width: 100%;
+}
+.work-preview-code .kw { color: var(--accent); }
+.work-preview-code .fn { color: var(--green); }
+.work-preview-code .str { color: #ff9966; }
+.work-preview-code .cm { color: #444; font-style: italic; }
+
+.work-tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin-bottom: 1rem;
+}
+.tag {
+  font-family: var(--mono);
+  font-size: .6rem;
+  letter-spacing: .06em;
+  padding: .25rem .6rem;
+  border-radius: 4px;
+  background: rgba(124,111,255,.1);
+  color: var(--accent);
+  border: 1px solid rgba(124,111,255,.2);
+}
+.tag.green { background: rgba(79,255,176,.08); color: var(--green); border-color: rgba(79,255,176,.2); }
+.tag.red { background: rgba(255,107,107,.08); color: var(--accent2); border-color: rgba(255,107,107,.2); }
+.work-title {
+  font-family: var(--syne);
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin-bottom: .6rem;
+  line-height: 1.3;
+}
+.work-desc {
+  font-size: .85rem;
+  color: var(--muted);
+  line-height: 1.7;
+  margin-bottom: 1.2rem;
+}
+.work-link {
+  font-family: var(--mono);
+  font-size: .68rem;
+  letter-spacing: .06em;
+  color: var(--accent);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  transition: gap .2s;
+}
+.work-link:hover { gap: .8rem; }
+
+/* ── LOG / POSTS ── */
+.log-list { display: flex; flex-direction: column; gap: 0; }
+.log-item {
+  display: grid;
+  grid-template-columns: 100px 1fr auto;
+  gap: 2rem;
+  align-items: start;
+  padding: 1.8rem 0;
+  border-bottom: 1px solid var(--border);
+  transition: background .2s;
+  cursor: none;
+  position: relative;
+}
+.log-item:first-child { border-top: 1px solid var(--border); }
+.log-item::after {
+  content: '→';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%) translateX(-8px);
+  font-family: var(--mono);
+  font-size: .8rem;
+  color: var(--accent);
+  opacity: 0;
+  transition: opacity .2s, transform .2s;
+}
+.log-item:hover::after { opacity: 1; transform: translateY(-50%) translateX(0); }
+.log-date {
+  font-family: var(--mono);
+  font-size: .65rem;
+  color: var(--muted);
+  letter-spacing: .06em;
+  padding-top: .2rem;
+}
+.log-title {
+  font-family: var(--syne);
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: .4rem;
+  line-height: 1.35;
+}
+.log-excerpt { font-size: .83rem; color: var(--muted); line-height: 1.65; }
+.log-tags { display: flex; gap: .4rem; flex-wrap: wrap; padding-top: .2rem; }
+
+/* ── SKILLS ── */
+.skills-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.skill-group {
+  background: var(--surface);
+  padding: 1.8rem;
+}
+.skill-group-title {
+  font-family: var(--mono);
+  font-size: .65rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.skill-group-title .icon { font-size: .9rem; }
+.skill-list { display: flex; flex-direction: column; gap: .5rem; }
+.skill-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .8rem;
+}
+.skill-name {
+  font-family: var(--mono);
+  font-size: .75rem;
+  color: var(--text);
+}
+.skill-bar-wrap {
+  flex: 1;
+  height: 2px;
+  background: var(--border);
+  border-radius: 1px;
+  overflow: hidden;
+}
+.skill-bar {
+  height: 100%;
+  border-radius: 1px;
+  background: linear-gradient(90deg, var(--accent), var(--green));
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 1s ease;
+}
+.skill-bar.animated { transform: scaleX(1); }
+
+/* ── ABOUT ── */
+.about-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 4rem;
+  align-items: start;
+}
+.about-avatar {
+  aspect-ratio: 1;
+  border-radius: 16px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+.about-avatar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 30% 30%, rgba(124,111,255,.15), transparent 60%);
+}
+.avatar-placeholder {
+  font-family: var(--syne);
+  font-size: 4rem;
+  font-weight: 800;
+  color: rgba(124,111,255,.3);
+  position: relative;
+  z-index: 1;
+}
+.about-text p {
+  font-size: .95rem;
+  color: #aaa;
+  line-height: 1.9;
+  margin-bottom: 1.2rem;
+}
+.about-text p strong { color: var(--text); font-weight: 500; }
+.about-links {
+  display: flex;
+  gap: .8rem;
+  margin-top: 2rem;
+}
+.social-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  font-family: var(--mono);
+  font-size: .68rem;
+  letter-spacing: .06em;
+  color: var(--muted);
+  text-decoration: none;
+  border: 1px solid var(--border);
+  padding: .5rem 1rem;
+  border-radius: 6px;
+  transition: all .2s;
+}
+.social-link:hover { color: var(--text); border-color: var(--text); }
+
+/* ── FOOTER ── */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 2.5rem 0;
+  text-align: center;
+}
+.footer-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.footer-logo {
+  font-family: var(--mono);
+  font-size: .8rem;
+  color: var(--muted);
+}
+.footer-logo span { color: var(--accent); }
+.footer-copy {
+  font-family: var(--mono);
+  font-size: .62rem;
+  color: var(--muted);
+  letter-spacing: .06em;
+}
+
+/* ── SCROLL REVEAL ── */
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity .7s ease, transform .7s ease; }
+.reveal.visible { opacity: 1; transform: translateY(0); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 768px) {
+  .work-card.featured { grid-column: span 1; grid-template-columns: 1fr; }
+  .work-grid { grid-template-columns: 1fr; }
+  .log-item { grid-template-columns: 1fr; gap: .4rem; }
+  .log-date { font-size: .6rem; }
+  .skills-grid { grid-template-columns: 1fr; }
+  .about-grid { grid-template-columns: 1fr; }
+  .about-avatar { max-width: 200px; }
+  .stats-bar { flex-wrap: wrap; }
+  .stat { border-right: none; border-bottom: 1px solid var(--border); padding: .8rem; }
+  .nav-links { display: none; }
+  .footer-inner { flex-direction: column; gap: 1rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursor-ring"></div>
+
+<!-- NAV -->
+<nav id="nav">
+  <a href="#" class="nav-logo">
+    <span class="dot">//</span> @yourname
+  </a>
+  <ul class="nav-links">
+    <li><a href="#work">work</a></li>
+    <li><a href="#log">log</a></li>
+    <li><a href="#skills">skills</a></li>
+    <li><a href="#about">about</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid-lines"></div>
+  <div class="container">
+    <div class="hero-content">
+      <div class="hero-badge">코드 배우는 중 · learning in public</div>
+      <h1 class="hero-name">
+        만들면서<br>
+        <span class="line2">배웁니다<span class="accent">.</span></span>
+      </h1>
+      <p class="hero-desc">
+        <strong>개발을 독학 중인 누군가의 기록.</strong><br>
+        공부한 것, 만든 것, 막혔다가 풀린 것들을<br>
+        여기에 조용히 쌓아가고 있어요.
+      </p>
+      <div class="hero-cta">
+        <a href="#work" class="btn btn-primary">작업물 보기 →</a>
+        <a href="#log" class="btn btn-ghost">공부 기록 →</a>
+      </div>
+    </div>
+    <div class="stats-bar">
+      <div class="stat">
+        <span class="stat-num">12<span class="unit">+</span></span>
+        <span class="stat-label">프로젝트</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num">48<span class="unit">+</span></span>
+        <span class="stat-label">TIL 기록</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num">3<span class="unit">mo</span></span>
+        <span class="stat-label">공부한 기간</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num">∞</span>
+        <span class="stat-label">배울 것들</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WORK -->
+<section class="section" id="work">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">projects</div>
+      <h2 class="section-title">만든 것들</h2>
+    </div>
+    <div class="work-grid reveal">
+
+      <!-- Featured -->
+      <div class="work-card featured">
+        <div>
+          <div class="work-tag-row">
+            <span class="tag green">최신작</span>
+            <span class="tag">HTML/CSS</span>
+            <span class="tag">JavaScript</span>
+          </div>
+          <h3 class="work-title">날씨 대시보드</h3>
+          <p class="work-desc">API를 처음으로 연동해본 프로젝트. fetch()가 뭔지도 몰랐는데 이제는 쓸 수 있다. 비동기 처리를 공부하면서 만들었어요.</p>
+          <a href="#" class="work-link">코드 보기 →</a>
+        </div>
+        <div class="work-preview">
+          <div class="work-preview-code">
+<span class="cm">// 처음 만든 API 연동 코드</span><br>
+<span class="kw">const</span> getWeather = <span class="kw">async</span> (city) => {<br>
+&nbsp;&nbsp;<span class="kw">const</span> res = <span class="kw">await</span> <span class="fn">fetch</span>(<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">`/api/weather?q=${city}`</span><br>
+&nbsp;&nbsp;);<br>
+&nbsp;&nbsp;<span class="kw">const</span> data = <span class="kw">await</span> res.<span class="fn">json</span>();<br>
+&nbsp;&nbsp;<span class="fn">render</span>(data);<br>
+};
+          </div>
+        </div>
+      </div>
+
+      <div class="work-card">
+        <div class="work-tag-row">
+          <span class="tag">CSS</span>
+          <span class="tag">애니메이션</span>
+        </div>
+        <h3 class="work-title">CSS 애니메이션 모음</h3>
+        <p class="work-desc">transition이랑 keyframes 연습하면서 만든 컴포넌트 갤러리.</p>
+        <a href="#" class="work-link">데모 보기 →</a>
+      </div>
+
+      <div class="work-card">
+        <div class="work-tag-row">
+          <span class="tag red">진행중</span>
+          <span class="tag">React</span>
+        </div>
+        <h3 class="work-title">할 일 앱 (리팩토링 중)</h3>
+        <p class="work-desc">바닐라 JS로 만들었다가 React로 다시 짜는 중. useState가 드디어 이해됐어요.</p>
+        <a href="#" class="work-link">GitHub →</a>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- LOG -->
+<section class="section" id="log" style="padding-top: 0;">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">TIL · today i learned</div>
+      <h2 class="section-title">공부 기록</h2>
+    </div>
+    <div class="log-list reveal">
+
+      <div class="log-item">
+        <div class="log-date">2026.03.28</div>
+        <div>
+          <div class="log-title">CSS Grid vs Flexbox, 언제 뭘 써야 하나</div>
+          <div class="log-excerpt">2D 레이아웃은 Grid, 1방향 정렬은 Flex라고 외웠는데 실제로 쓰다 보니 훨씬 미묘했다.</div>
+        </div>
+        <div class="log-tags"><span class="tag">CSS</span></div>
+      </div>
+
+      <div class="log-item">
+        <div class="log-date">2026.03.25</div>
+        <div>
+          <div class="log-title">비동기가 드디어 이해됐다 — Promise와 async/await</div>
+          <div class="log-excerpt">콜백 지옥 → Promise 체이닝 → async/await 순서로 배우니까 왜 생겼는지 납득이 됐다.</div>
+        </div>
+        <div class="log-tags"><span class="tag">JavaScript</span></div>
+      </div>
+
+      <div class="log-item">
+        <div class="log-date">2026.03.20</div>
+        <div>
+          <div class="log-title">Git 브랜치 전략 — 혼자 쓸 때도 이게 필요한가?</div>
+          <div class="log-excerpt">혼자 작업해도 feature 브랜치를 쓰는 습관을 들이면 나중에 협업할 때 자연스럽다고.</div>
+        </div>
+        <div class="log-tags"><span class="tag green">Git</span></div>
+      </div>
+
+      <div class="log-item">
+        <div class="log-date">2026.03.15</div>
+        <div>
+          <div class="log-title">반응형 디자인 — clamp()가 이렇게 편한 거였나</div>
+          <div class="log-excerpt">미디어 쿼리 덕지덕지 붙이던 걸 clamp(min, ideal, max) 하나로 해결. 충격이었다.</div>
+        </div>
+        <div class="log-tags"><span class="tag">CSS</span></div>
+      </div>
+
+      <div class="log-item">
+        <div class="log-date">2026.03.10</div>
+        <div>
+          <div class="log-title">처음으로 API 호출해봄 — fetch() 기초</div>
+          <div class="log-excerpt">JSON이 뭔지, REST가 뭔지 어렴풋이 알았는데 직접 써보니까 다 연결됐다.</div>
+        </div>
+        <div class="log-tags"><span class="tag">JavaScript</span><span class="tag">API</span></div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- SKILLS -->
+<section class="section" id="skills" style="padding-top: 0;">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">stack</div>
+      <h2 class="section-title">배우고 있는 것들</h2>
+    </div>
+    <div class="skills-grid reveal" id="skills-grid">
+      <div class="skill-group">
+        <div class="skill-group-title"><span class="icon">🎨</span> Frontend</div>
+        <div class="skill-list">
+          <div class="skill-item">
+            <span class="skill-name">HTML</span>
+            <div class="skill-bar-wrap"><div class="skill-bar" data-w=".85"></div></div>
+          </div>
+          <div class="skill-item">
+            <span class="skill-name">CSS</span>
+            <div class="skill-bar-wrap"><div class="skill-bar" data-w=".75"></div></div>
+          </div>
+          <div class="skill-item">
+            <span class="skill-name">JavaScript</span>
+            <div class="skill-bar-wrap"><div class="skill-bar" data-w=".55"></div></div>
+          </div>
+          <div class="skill-item">
+            <span class="skill-name">React</span>
+            <div class="skill-bar-wrap"><div class="skill-bar" data-w=".3"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="skill-group">
+        <div class="skill-group-title"><span class="icon">🛠️</span> Tools</div>
+        <div class="skill-list">
+          <div class="skill-item">
+            <span class="skill-name">Git</span>
+            <div class="skill-bar-wrap"><div class="skill-bar" data-w=".6"></div></div>
+          </div>
+          <div class="skill-item">
+            <span class="skill-name">VS Code</span>
+            <div class="skill-bar-wrap"><div class="skill-bar" data-w=".8"></div></div>
+          </div>
+          <div class="skill-item">
+            <span class="skill-name">Figma</span>
+            <div class="skill-bar-wrap"><div class="skill-bar" data-w=".45"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="skill-group">
+        <div class="skill-group-title"><span class="icon">📚</span> 다음 목표</div>
+        <div class="skill-list">
+          <div class="skill-item">
+            <span class="skill-name">TypeScript</span>
+            <div class="skill-bar-wrap"><div class="skill-bar" data-w=".1"></div></div>
+          </div>
+          <div class="skill-item">
+            <span class="skill-name">Node.js</span>
+            <div class="skill-bar-wrap"><div class="skill-bar" data-w=".15"></div></div>
+          </div>
+          <div class="skill-item">
+            <span class="skill-name">SQL</span>
+            <div class="skill-bar-wrap"><div class="skill-bar" data-w=".2"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section class="section" id="about" style="padding-top: 0;">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">about</div>
+      <h2 class="section-title">안녕하세요</h2>
+    </div>
+    <div class="about-grid reveal">
+      <div class="about-avatar">
+        <div class="avatar-placeholder">:)</div>
+      </div>
+      <div class="about-text">
+        <p>코드가 재미있어서 시작했고, <strong>막히는 게 더 재미있다는 걸</strong> 알게 됐어요.</p>
+        <p>이 블로그는 완성된 무언가를 보여주려는 게 아니라, <strong>배우는 과정을 기록하는 공간</strong>이에요. 엉성한 코드도, 틀린 이해도, 나중에 보면 창피한 것들도 다 올릴 거예요.</p>
+        <p>지금은 <strong>HTML · CSS · JavaScript</strong>를 공부 중이고, 언젠가는 제대로 된 서비스를 만들어보고 싶어요.</p>
+        <div class="about-links">
+          <a href="#" class="social-link">GitHub →</a>
+          <a href="#" class="social-link">이메일 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="container">
+    <div class="footer-inner">
+      <div class="footer-logo"><span>//</span> @yourname</div>
+      <div class="footer-copy">만들면서 배우는 중 · 2026</div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Custom cursor
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursor-ring');
+  document.addEventListener('mousemove', e => {
+    cursor.style.left = e.clientX + 'px';
+    cursor.style.top = e.clientY + 'px';
+    ring.style.left = e.clientX + 'px';
+    ring.style.top = e.clientY + 'px';
+  });
+
+  // Nav scroll
+  const nav = document.getElementById('nav');
+  window.addEventListener('scroll', () => {
+    nav.classList.toggle('scrolled', window.scrollY > 50);
+  });
+
+  // Scroll reveal
+  const reveals = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); }
+    });
+  }, { threshold: 0.08 });
+  reveals.forEach(el => io.observe(el));
+
+  // Skill bars
+  const skillsGrid = document.getElementById('skills-grid');
+  const skillIo = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        document.querySelectorAll('.skill-bar').forEach(bar => {
+          bar.style.transform = `scaleX(${bar.dataset.w})`;
+          bar.classList.add('animated');
+        });
+        skillIo.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.3 });
+  skillIo.observe(skillsGrid);
+</script>
+</body>
+</html>
